@@ -51,7 +51,7 @@ type KioskFormValues = {
 };
 
 type TouchKeyboardRef = {
-  setInput: (input: string) => void;
+  setInput: (input: string, inputName?: string) => void;
 };
 
 const formatPhone = (val: string) => {
@@ -325,6 +325,13 @@ export default function KioskPage() {
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const { register, handleSubmit, formState: { errors }, reset, trigger, setValue, getValues, watch } = useForm<KioskFormValues>();
+
+  useEffect(() => {
+    if (keyboardOpen && keyboardRef.current) {
+      const currentValue = activeInput === "vipPin" ? vipPin : (getValues(activeInput) || "");
+      keyboardRef.current.setInput(currentValue, activeInput);
+    }
+  }, [activeInput, keyboardOpen, getValues, vipPin]);
 
   useEffect(() => {
     if (voiceRef.current) voiceRef.current.muted = isMuted;
@@ -960,48 +967,46 @@ export default function KioskPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-x-10 gap-y-8">
-                <div className="space-y-8">
+                <div>
+                  <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><Building className="w-6 h-6 text-red-400" /> Nama Instansi <span className="text-red-500">*</span></label>
+                  <motion.div animate={errors.institution ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}}>
+                    <input {...register("institution", { required: true })} onFocus={() => { setActiveInput("institution"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("institution") || ""} className={`w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border rounded-xl outline-none text-white select-text transition-all ${errors.institution ? 'border-red-500 bg-red-500/10' : 'border-white/20 focus:border-red-500'}`} placeholder="Contoh: Telkom" autoComplete="off" inputMode="none" />
+                  </motion.div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><Building className="w-6 h-6 text-red-400" /> Nama Instansi <span className="text-red-500">*</span></label>
-                    <motion.div animate={errors.institution ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}}>
-                      <input {...register("institution", { required: true })} onFocus={() => { setActiveInput("institution"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("institution") || ""} className={`w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border rounded-xl outline-none text-white transition-all ${errors.institution ? 'border-red-500 bg-red-500/10' : 'border-white/20 focus:border-red-500'}`} placeholder="Contoh: Telkom" autoComplete="off" inputMode="none" />
+                    <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><Phone className="w-6 h-6 text-red-400" /> No. HP PIC <span className="text-red-500">*</span></label>
+                    <motion.div animate={errors.phoneNumber ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}}>
+                      <input type="tel" {...register("phoneNumber", { required: true })} onFocus={() => { setActiveInput("phoneNumber"); setKeyboardOpen(true); }} onKeyDown={playBeep} onChange={(e) => { const formatted = formatPhone(e.target.value); setValue("phoneNumber", formatted, { shouldValidate: true, shouldDirty: true }); if (keyboardRef.current) keyboardRef.current.setInput(formatted, "phoneNumber"); }} value={watch("phoneNumber") || ""} className={`w-full text-2xl p-5 bg-black/30 border rounded-xl outline-none text-white select-text ${errors.phoneNumber ? 'border-red-500 bg-red-500/10' : 'border-white/20 focus:border-red-500'}`} placeholder="0812..." autoComplete="off" inputMode="none" />
                     </motion.div>
                   </div>
                   <div>
-                    <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><User className="w-6 h-6 text-red-400" /> Nama Kostumer <span className="text-red-500">*</span></label>
-                    <div className="flex gap-4">
-                      <div className="relative w-40">
-                        <select {...register("salutation")} className="w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border border-white/20 rounded-xl outline-none text-white appearance-none cursor-pointer focus:border-red-500 transition-all">
-                          <option value="Bapak" className="bg-gray-800">Bapak</option><option value="Ibu" className="bg-gray-800">Ibu</option>
-                        </select>
-                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-gray-400 pointer-events-none" />
-                      </div>
-                      <motion.div animate={errors.fullName ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}} className="flex-1">
-                        <input {...register("fullName", { required: true })} onFocus={() => { setActiveInput("fullName"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("fullName") || ""} className={`w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border rounded-xl outline-none text-white ${errors.fullName ? 'border-red-500 bg-red-500/10' : 'border-white/20 focus:border-red-500'}`} placeholder="Contoh: Nita" autoComplete="off" inputMode="none" />
-                      </motion.div>
-                    </div>
+                    <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><Hash className="w-6 h-6 text-red-400" /> Nomor Internet <span className="text-red-500">*</span></label>
+                    <motion.div animate={errors.internetNumber ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}}>
+                      <input type="text" {...register("internetNumber", { required: true })} onFocus={() => { setActiveInput("internetNumber"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("internetNumber") || ""} className={`w-full text-2xl p-5 bg-black/30 border border-white/20 rounded-xl outline-none text-white select-text ${errors.internetNumber ? 'border-red-500 bg-red-500/10' : 'focus:border-red-500'}`} placeholder="Contoh: 1412..." autoComplete="off" inputMode="none" />
+                    </motion.div>
                   </div>
                 </div>
 
-                <div className="space-y-8">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><Phone className="w-6 h-6 text-red-400" /> No. HP PIC <span className="text-red-500">*</span></label>
-                      <motion.div animate={errors.phoneNumber ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}}>
-                        <input type="tel" readOnly {...register("phoneNumber", { required: true })} onFocus={() => { setActiveInput("phoneNumber"); setKeyboardOpen(true); }} onKeyDown={playBeep} onChange={(e) => { const formatted = formatPhone(e.target.value); setValue("phoneNumber", formatted, { shouldValidate: true }); if (keyboardRef.current && activeInput === "phoneNumber") keyboardRef.current.setInput(formatted); }} value={watch("phoneNumber") || ""} className={`w-full text-2xl p-5 bg-black/30 border rounded-xl outline-none text-white ${errors.phoneNumber ? 'border-red-500 bg-red-500/10' : 'border-white/20 focus:border-red-500'}`} placeholder="0812..." autoComplete="off" inputMode="none" />
-                      </motion.div>
+                <div>
+                  <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><User className="w-6 h-6 text-red-400" /> Nama Kostumer <span className="text-red-500">*</span></label>
+                  <div className="flex gap-4">
+                    <div className="relative w-40">
+                      <select {...register("salutation")} className="w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border border-white/20 rounded-xl outline-none text-white appearance-none cursor-pointer focus:border-red-500 transition-all">
+                        <option value="Bapak" className="bg-gray-800">Bapak</option><option value="Ibu" className="bg-gray-800">Ibu</option>
+                      </select>
+                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-gray-400 pointer-events-none" />
                     </div>
-                    <div>
-                      <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><Hash className="w-6 h-6 text-red-400" /> Nomor Internet <span className="text-red-500">*</span></label>
-                      <motion.div animate={errors.internetNumber ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}}>
-                        <input type="text" {...register("internetNumber", { required: true })} onFocus={() => { setActiveInput("internetNumber"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("internetNumber") || ""} className={`w-full text-2xl p-5 bg-black/30 border border-white/20 rounded-xl outline-none text-white ${errors.internetNumber ? 'border-red-500 bg-red-500/10' : 'focus:border-red-500'}`} placeholder="Contoh: 1412..." autoComplete="off" inputMode="none" />
-                      </motion.div>
-                    </div>
+                    <motion.div animate={errors.fullName ? { x: [-8, 8, -5, 5, 0], transition: { duration: 0.4 } } : {}} className="flex-1">
+                      <input {...register("fullName", { required: true })} onFocus={() => { setActiveInput("fullName"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("fullName") || ""} className={`w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border rounded-xl outline-none text-white select-text ${errors.fullName ? 'border-red-500 bg-red-500/10' : 'border-white/20 focus:border-red-500'}`} placeholder="Contoh: Nita" autoComplete="off" inputMode="none" />
+                    </motion.div>
                   </div>
-                  <div>
-                    <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><MapPin className="w-6 h-6 text-red-400" /> Alamat Pelanggan</label>
-                    <input type="text" {...register("address")} onFocus={() => { setActiveInput("address"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("address") || ""} className="w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border border-white/20 rounded-xl outline-none text-white focus:border-red-500 transition-all" placeholder="Jl. Cik Ditiro" autoComplete="off" inputMode="none" />
-                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xl font-semibold text-gray-200 flex items-center gap-3 mb-3"><MapPin className="w-6 h-6 text-red-400" /> Alamat Pelanggan</label>
+                  <input type="text" {...register("address")} onFocus={() => { setActiveInput("address"); setKeyboardOpen(true); }} onKeyDown={playBeep} value={watch("address") || ""} className="w-full text-2xl p-5 bg-black/30 backdrop-blur-sm border border-white/20 rounded-xl outline-none text-white select-text focus:border-red-500 transition-all" placeholder="Jl. Cik Ditiro" autoComplete="off" inputMode="none" />
                 </div>
               </div>
 
